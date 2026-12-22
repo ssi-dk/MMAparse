@@ -36,6 +36,72 @@ phenotype_to_column:
   tetracycline: tetracycline
   trimethoprim: trimethoprim
 
+# Individual antimicrobial substances -> resistance categories
+antimicrobial_to_column:
+  streptomycin: aminoglycoside
+  spectinomycin: aminoglycoside
+  gentamicin: aminoglycoside
+  tobramycin: aminoglycoside
+  amikacin: aminoglycoside
+  kanamycin: aminoglycoside
+  neomycin: aminoglycoside
+  dibekacin: aminoglycoside
+  sisomicin: aminoglycoside
+  netilmicin: aminoglycoside
+  arbekacin: aminoglycoside
+  isepamicin: aminoglycoside
+  apramycin: aminoglycoside
+  astromicin: aminoglycoside
+  fortimicin: aminoglycoside
+  paromomycin: aminoglycoside
+  ribostamycin: aminoglycoside
+  butirosin: aminoglycoside
+  butiromycin: aminoglycoside
+
+  ciprofloxacin: quinolone
+  nalidixic acid: quinolone
+  fluoroquinolone: quinolone
+
+  amoxicillin: beta_lactam
+  ampicillin: beta_lactam
+  cefepime: beta_lactam
+  cefotaxime: beta_lactam
+  cefoxitin: beta_lactam
+  ceftazidime: beta_lactam
+  cefixime: beta_lactam
+  cephalothin: beta_lactam
+  piperacillin: beta_lactam
+  ticarcillin: beta_lactam
+  aztreonam: beta_lactam
+  ertapenem: beta_lactam
+  imipenem: beta_lactam
+  meropenem: beta_lactam
+  unknown beta-lactam: beta_lactam
+
+  erythromycin: macrolide
+  azithromycin: macrolide
+  spiramycin: macrolide
+  telithromycin: macrolide
+
+  lincomycin: macrolide
+  clindamycin: macrolide
+  quinupristin: macrolide
+  pristinamycin ia: macrolide
+  virginiamycin s: macrolide
+
+  chloramphenicol: phenicol
+  florfenicol: phenicol
+
+  sulfamethoxazole: sulphonamide
+
+  tetracycline: tetracycline
+  doxycycline: tetracycline
+  minocycline: tetracycline
+
+  trimethoprim: trimethoprim
+
+  vancomycin: glycopeptide
+
 # QC thresholds are percentages. For blastn, discard only when both
 # identity AND coverage are below their thresholds.
 qc:
@@ -68,3 +134,12 @@ module_targets:
   chtyper:
     field: "#Template"
     output: chtype
+
+kmeraligner_databases:
+  vancomycin:
+    field: "#Template"
+    output: vancomycin_gene
+
+  vancomycinOperon:
+    field: "#Template"
+    output: vancomycin_transposon

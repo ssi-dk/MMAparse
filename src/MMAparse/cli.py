@@ -31,6 +31,17 @@ def normalize_gene(value):
     return re.sub(r"[*~]", "", display_gene(value)).casefold()
 
 
+def identify_kmeraligner_database(file_name):
+    """Extract KmerAligner database identifier from filename."""
+    stem = Path(file_name).stem
+    prefix = "kmeraligner_"
+
+    if not stem.startswith(prefix):
+        return None
+
+    return stem[len(prefix):]
+
+
 def parse_number(value):
     """Parse numbers such as '99.9', '99.9%', or '99,9'."""
     if is_missing(value):
@@ -93,7 +104,11 @@ def read_long_table(path):
             key = (sample, module, file_name, row_id)
             record = records.setdefault(
                 key,
-                {"Sample": sample, "Module": module},
+                {
+                    "Sample": sample,
+                    "Module": module,
+                    "File": file_name,
+                },
             )
 
             if column in record and record[column] != value:
@@ -208,39 +223,81 @@ def passes_qc(module, row, qc_config):
 
 
 def classify_resfinder(gene, phenotype, config):
-    """Classify one ResFinder gene before any aggregation."""
+    """Classify one ResFinder gene into one or more resistance categories."""
     gene_key = normalize_gene(gene)
 
-    # Gene-list overrides apply regardless of the Phenotype value.
+    # Gene-list overrides
     if gene_key in config["amblerc_genes"]:
-        return "amblerc"
+        return ["amblerc"]
+
     if gene_key in config["carbapenemase_genes"]:
-        return "carbapenemase"
+        return ["carbapenemase"]
 
     phenotype_key = str(phenotype or "").strip().casefold()
+
+    # First check legacy categorical phenotype values.
     target = config["phenotype_to_column"].get(phenotype_key)
 
-    if target is None:
+    if target:
+        targets = [target]
+    else:
+        # New ResFinder format: comma-separated antimicrobial substances.
+        substances = [
+            item.strip().casefold()
+            for item in phenotype_key.split(",")
+            if item.strip()
+        ]
+
+        targets = list(dict.fromkeys(
+            config["antimicrobial_to_column"][item]
+            for item in substances
+            if item in config["antimicrobial_to_column"]
+        ))
+
+    if not targets:
         LOG.warning(
             "Unmapped ResFinder phenotype %r for gene %r",
             phenotype,
             gene,
         )
-        return None
+        return []
 
-    # Preserve the legacy R script's special cases.
-    if target in {"aminoglycoside", "quinolone"} and "cr" in gene_key:
-        return "fluoroquinoloneaminoglycoside"
+    # Preserve special cases.
+    if any(t in {"aminoglycoside", "quinolone"} for t in targets):
+        if "cr" in gene_key:
+            return ["fluoroquinoloneaminoglycoside"]
 
-    if target == "glycopeptide" and "van" in gene_key:
+    if "glycopeptide" in targets and "van" in gene_key:
         if gene_key in config["vancomycin_genes"]:
-            return "vancomycin_gene"
-        return "vancomycin_transposon"
+            return ["vancomycin_gene"]
+        return ["vancomycin_transposon"]
 
-    if target == "macrolide" and gene_key in config["macrolide_genes"]:
-        return "macrolide_gene"
+    if "macrolide" in targets and gene_key in config["macrolide_genes"]:
+        return ["macrolide_gene"]
 
-    return target
+    return targets
+
+
+def classify_kmeraligner(row, config):
+    """Classify a KmerAligner hit according to its source database."""
+    database = identify_kmeraligner_database(row.get("File", ""))
+
+    database_config = config["kmeraligner_databases"].get(database)
+
+    if not database_config:
+        LOG.warning("Unknown KmerAligner database: %s", database)
+        return None, None
+
+    value = str(row.get(database_config["field"], "")).strip()
+
+    # Collapse VanB subtypes (e.g. VanB_1) to major gene (VanB).
+    if database == "vancomycin":
+        value = re.sub(r"_\d+$", "", value)
+
+    if is_missing(value):
+        return None, None
+
+    return database_config["output"], value
 
 
 def add_value(sample_values, target, value):
@@ -315,8 +372,17 @@ def main():
                 "phenotype_to_column", {}
             ).items()
         },
+        "antimicrobial_to_column": {
+            str(key).strip().casefold(): value
+            for key, value in raw_config.get(
+                "antimicrobial_to_column", {}
+            ).items()
+        },
         "qc": raw_config.get("qc", {}),
         "module_targets": raw_config.get("module_targets", {}),
+        "kmeraligner_databases": raw_config.get(
+            "kmeraligner_databases", {}
+        ),
     }
 
     with open(args.group_config, encoding="utf-8") as handle:
@@ -348,12 +414,25 @@ def main():
             if imperfect and not gene.endswith("*"):
                 gene += "*"
 
-            target = classify_resfinder(
+            targets = classify_resfinder(
                 gene,
                 row.get("Phenotype", ""),
                 config,
             )
-            add_value(sample_values[sample], target, gene)
+
+            for target in targets:
+                add_value(sample_values[sample], target, gene)
+            continue
+
+        if module == "kmeraligner":
+            target, value = classify_kmeraligner(row, config)
+
+            if target and value:
+                if imperfect and not value.endswith("*"):
+                    value += "*"
+
+                add_value(sample_values[sample], target, value)
+
             continue
 
         # For example: plasmidfinder -> enterobacteriaceae,
