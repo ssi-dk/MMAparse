@@ -1,6 +1,6 @@
 gene_lists:
-  amblerc: Typing_lists/ESBL_AmpC_positive_list.txt
-  carbapenemase: Typing_lists/CPO_positive_list.txt
+  amblerc: typing_lists/amblerc.txt
+  carbapenemase: typing_lists/carbapenemase.txt
 
 macrolide_genes:
   - erm(A)
