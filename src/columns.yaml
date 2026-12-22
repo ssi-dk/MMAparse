@@ -1,0 +1,70 @@
+gene_lists:
+  amblerc: /srv/data/AS/ResGroup/RESlab/Typing_lists/ESBL_AmpC_positive_list.txt
+  carbapenemase: /srv/data/AS/ResGroup/RESlab/Typing_lists/CPO_positive_list.txt
+
+macrolide_genes:
+  - erm(A)
+  - erm(B)
+  - erm(T)
+
+vancomycin_genes:
+  - vanA
+  - vanB
+  - vanC
+  - vanD
+  - vanE
+  - vanG
+  - vanL
+  - vanM
+  - vanN
+
+# Keys are case-insensitive. Add aliases here if the input uses other
+# literal values in its ResFinder Phenotype column.
+phenotype_to_column:
+  aminoglycoside: aminoglycoside
+  beta-lactamase: beta_lactam
+  beta-lactam: beta_lactam
+  colistin: colistin
+  fluoroquinolone: quinolone
+  quinolone: quinolone
+  fosfomycin: fosfomycin
+  glycopeptide: glycopeptide
+  macrolide: macrolide
+  phenicol: phenicol
+  rifampicin: rifampicin
+  sulphonamide: sulphonamide
+  tetracycline: tetracycline
+  trimethoprim: trimethoprim
+
+# QC thresholds are percentages. For blastn, discard only when both
+# identity AND coverage are below their thresholds.
+qc:
+  plasmidfinder:
+    identity: 95
+    coverage: 80
+  resfinder:
+    identity: 95
+    coverage: 90
+  virulencefinder:
+    identity: 95
+    coverage: 90
+  chtyper:
+    identity: 95
+    coverage: 90
+  kmeraligner:
+    identity: 95
+    coverage: 90
+  blastn:
+    identity: 99.9
+    coverage: 99.9
+    discard_when: both_below
+
+# Module results with known destinations in the legacy sheets.
+module_targets:
+  plasmidfinder:
+    field: Plasmid
+    output: enterobacteriaceae
+
+  chtyper:
+    field: "#Template"
+    output: chtype
