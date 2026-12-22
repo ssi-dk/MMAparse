@@ -1,1 +1,59 @@
+ESBL:
+  - sample_name
+  - run_name
+  - status
+  - amblerc
+  - aminoglycoside
+  - beta_lactam
+  - carbapenemase
+  - colistin
+  - fluoroquinoloneaminoglycoside
+  - fosfomycin
+  - macrolide
+  - phenicol
+  - quinolone
+  - rifampicin
+  - sulphonamide
+  - tetracycline
+  - trimethoprim
+  - enterobacteriaceae
+  - mlst
+  - mlst2
+  - chtype
 
+AMA:
+  - sample_name
+  - run_name
+  - status
+  - amblerc
+  - aminoglycoside
+  - beta_lactam
+  - carbapenemase
+  - colistin
+  - fluoroquinoloneaminoglycoside
+  - fosfomycin
+  - macrolide
+  - phenicol
+  - quinolone
+  - rifampicin
+  - sulphonamide
+  - tetracycline
+  - trimethoprim
+  - enterobacteriaceae
+  - mlst
+  - mlst2
+  - chtype
+
+VRE:
+  - sample_number
+  - run_name
+  - status
+  - aminoglycoside
+  - macrolide_gene
+  - phenicol
+  - tetracycline
+  - trimethoprim
+  - vancomycin_gene
+  - vancomycin_transposon
+  - mlst
+  - chtype
