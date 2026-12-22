@@ -278,10 +278,10 @@ def main():
         )
     )
     parser.add_argument("--input", required=True, help="Long-table TSV")
-    parser.add_argument("--metadata", required=True, help="Sample metadata TSV")
-    parser.add_argument("--output-dir", required=True)
-    parser.add_argument("--import-config", required=True)
-    parser.add_argument("--group-config", required=True)
+    parser.add_argument("--metadata", help="Sample metadata TSV")
+    parser.add_argument("--outdir", required=True)
+    parser.add_argument("--import_config", default="configs/import_columns.yaml")
+    parser.add_argument("--group_config", default="configs/group_headers.yaml")
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -322,7 +322,11 @@ def main():
     with open(args.group_config, encoding="utf-8") as handle:
         group_config = yaml.safe_load(handle)
 
-    metadata = read_metadata(args.metadata)
+    metadata = args.metadata
+
+    if metadata is not None:
+        metadata = read_metadata(args.metadata)
+    
     long_rows = read_long_table(args.input)
 
     # Preserve sample order from the input table.
@@ -370,18 +374,31 @@ def main():
     by_group = defaultdict(list)
 
     for sample in sample_order:
-        sample_meta = metadata.get(sample, {})
         number_match = re.search(r"\d+", sample)
         group_match = re.match(r"^\D+", sample)
         group = group_match.group(0) if group_match else "Others!"
 
+        sample_name = sample
+        sample_number = number_match.group(0) if number_match else ""
+        run_name = ""
+        status = ""
+        mlst = ""
+        mlst2 = ""
+
+        if metadata is not None:
+            sample_meta = metadata.get(sample, {})
+            run_name = sample_meta.get("run_name", "")
+            status = sample_meta.get("status", "")
+            mlst = sample_meta.get("mlst", "")
+            mlst2 = sample_meta.get("mlst2", "")
+
         output_row = {
-            "sample_name": sample,
-            "sample_number": number_match.group(0) if number_match else "",
-            "run_name": sample_meta.get("run_name", ""),
-            "status": sample_meta.get("status", ""),
-            "mlst": sample_meta.get("mlst", ""),
-            "mlst2": sample_meta.get("mlst2", ""),
+            "sample_name": sample_name,
+            "sample_number": sample_number,
+            "run_name": run_name,
+            "status": status,
+            "mlst": mlst,
+            "mlst2": mlst2,
         }
 
         for target, values in sample_values[sample].items():
@@ -389,15 +406,15 @@ def main():
 
         by_group[group].append(output_row)
 
-    output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    outdir = Path(args.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
 
     for group, columns in group_config.items():
         rows = by_group.get(group, [])
         if not rows:
             continue
 
-        output_path = output_dir / f"{group}_importsheet.tsv"
+        output_path = outdir / f"{group}_importsheet.tsv"
         with output_path.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(
                 handle,
